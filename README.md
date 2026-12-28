@@ -57,7 +57,8 @@ The host's lobby shows the 4-letter code, a QR code and an **Invite friends** bu
 Three placeholders, all in `index.html`:
 
 - `GA_ID` in the page head (`G-XXXXXXXXXX`): the Google Analytics 4 measurement ID. While it is the placeholder nothing is loaded and nothing is sent.
-- `GROW.tiktok` and `GROW.discord` (search for `const GROW=`): the addresses behind the TikTok and Discord links on the end-of-game screen.
+- `GROW.discord` (search for `const GROW=`): the Discord link on the end-of-game screen. It stays hidden while it is the placeholder. `GROW.tiktok` is set to @afgamedev3.
+- `GROW.feedback`: where **Share feedback** on the end-of-game screen is sent. The Mafia server (SaadFaruque/mafia-game, `server/feedback.js`) keeps it for both games; read it at `https://www.mafiagame.io/stats/feedback?key=...`. The button only appears while that server answers.
 
 `GROW.site` in the same line is the address put in shared results, and the address in the `og:` and `twitter:` tags in the head is where link previews point. Change both if the game moves to another domain.
 

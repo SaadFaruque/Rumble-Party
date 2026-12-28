@@ -509,6 +509,14 @@ h1,h2{letter-spacing:.01em; line-height:1.12}
 #fillBox{gap:6px; background:var(--mint); border:2px solid var(--ink); border-radius:var(--r-s); padding:8px 10px; position:sticky; bottom:0; z-index:2; box-shadow:0 -5px 10px rgba(23,48,77,.16)}
 #fillBox .lede{color:var(--ink); font-weight:700} #fillBtn{font-size:1.05rem}
 #resGrow{display:flex; flex-direction:column; gap:10px; align-items:stretch}
+/* Share feedback, at the end of a game */
+#fbBox{position:fixed; inset:0; z-index:41; display:flex; align-items:center; justify-content:center; padding:12px; background:rgba(23,48,77,.72)} #fbBox[hidden]{display:none}
+#fbBox .card{width:min(100%,430px); max-height:100%; overflow:auto; gap:8px; text-align:center}
+.fbStars{display:flex; justify-content:center; gap:2px} .fbStars button{background:none; border:0; padding:6px; width:52px; height:52px; cursor:pointer}
+.fbStars svg{width:100%; height:100%; fill:#fff; stroke:var(--ink); stroke-width:2; stroke-linejoin:round} .fbStars .on svg{fill:#ffc22e}
+#fbText{width:100%; box-sizing:border-box; font:600 16px/1.35 var(--body,inherit); color:var(--ink); background:#fff; border:2px solid var(--ink); border-radius:var(--r-s); padding:8px 10px; resize:none; user-select:text; -webkit-user-select:text}
+.fbNote{font-size:.86rem} #fbErr:empty{display:none}
+@media (max-height:460px){#fbBox .card{gap:4px; padding-block:10px} #fbText{height:48px} .fbStars button{width:46px; height:46px} #fbBox h2{font-size:1.15rem}}
 .socials{display:flex; gap:8px; justify-content:center; flex-wrap:wrap}
 .socials a{color:var(--ink); font-weight:800; text-decoration:none; padding:7px 14px; border:2px solid var(--ink); border-radius:999px; background:var(--soft)}
 .socials a:active{transform:translateY(2px)}
@@ -731,13 +739,23 @@ img.gi{display:block; width:44px; height:44px; object-fit:contain; flex:none}
 
 <div id="qrBig" hidden><div class="card"><div id="qrBigPic"></div><div class="code" id="qrBigCode"></div><p class="lede">Scan to join. Tap anywhere to close.</p></div></div>
 
+<div id="fbBox" role="dialog" aria-modal="true" aria-labelledby="fbTitle" hidden><div class="card">
+  <h2 id="fbTitle">How was the game?</h2>
+  <div class="fbStars" id="fbStars" role="group" aria-label="Rating from 1 to 5"></div>
+  <p class="lede" id="fbWord" aria-live="polite">Tap a star</p>
+  <textarea id="fbText" rows="3" maxlength="1000" aria-label="Your comment, optional" placeholder="What should we fix or add? (optional)"></textarea>
+  <p class="lede fbNote">Anonymous. Please leave out names and contact details.</p>
+  <p class="err" id="fbErr" role="alert"></p>
+  <div class="row2"><button class="btn alt" id="fbNo">Not now</button><button class="btn" id="fbSend" disabled>Send</button></div>
+</div></div>
+
 <section class="screen center" id="results" hidden>
   <div class="card">
     <h1 id="winLine"></h1>
     <ul class="bonus" id="bonusList"></ul>
     <div class="rank" id="finalRank"></div>
     <div class="acts" id="resActs"></div>
-    <div id="resGrow"><button class="btn alt" id="shareBtn">Share result</button>
+    <div id="resGrow"><button class="btn alt" id="shareBtn">Share result</button><button class="btn alt" id="fbBtn" hidden>Share feedback</button>
       <div class="socials"><a id="tiktokLink" target="_blank" rel="noopener">TikTok</a><a id="discordLink" target="_blank" rel="noopener">Discord</a></div></div>
   </div>
 </section>
@@ -3375,9 +3393,10 @@ function qrSvg(text,px){const M=qrMatrix(text); if(!M)return''; const n=M.length
 /* ---------- for new players and for growth: the online status line, invites, the room link and its QR code, sharing a result ----------
    THINGS TO SWAP BEFORE LAUNCH are here, plus GA_ID in the page head.
      site     the address people are sent to when a result is shared
-     tiktok   placeholder: put the real TikTok page here
-     discord  placeholder: put the real Discord invite here */
-const GROW={site:'https://letsrumbleparty.com/',tiktok:'https://www.tiktok.com/@YOUR_TIKTOK',discord:'https://discord.gg/YOUR_INVITE'};
+     tiktok   the games' TikTok page
+     discord  placeholder: put the real Discord invite here. While it is the placeholder the Discord link is not shown
+     feedback where Share feedback is sent (the Mafia server keeps it for both games: server/feedback.js in SaadFaruque/mafia-game) */
+const GROW={site:'https://letsrumbleparty.com/',tiktok:'https://www.tiktok.com/@afgamedev3',discord:'https://discord.gg/YOUR_INVITE',feedback:'https://www.mafiagame.io/api/feedback'};
 
 /* the line on the home screen that says whether online play can be used. It never stays on "checking": after five seconds it says unavailable,
    and turns green later if the room server answers after all */
@@ -3410,6 +3429,27 @@ function resultText(){const r=V&&V.res, k=myK(); if(!r||k<0)return'We just playe
   const pe=V.p[k].pe, pos=r.rank.indexOf(k), n=`${pe} pearl${pe===1?'':'s'}`;
   return(pos===0&&!r.tie?`I won Rumble Party with ${n}!`:r.tie&&pos<2?`I tied for first in Rumble Party with ${n}!`:`I came ${['1st','2nd','3rd','4th','5th','6th'][pos]||'last'} in Rumble Party with ${n}!`)+' Play free:';}
 function shareResult(){track('share_clicked',{method:navigator.share?'share':'copy'}); shareOut({title:'Rumble Party',text:resultText(),url:GROW.site},'Result copied. Paste it anywhere.');}
+
+/* Share feedback: a rating and an optional comment, sent without names or room codes. The button is only shown once the server that keeps
+   the feedback has answered, so nobody is offered a form that leads nowhere */
+const FB={on:false,n:0,busy:false,gid:null,words:['Tap a star','Not fun','Could be better','It was okay','Fun','Loved it']};
+function fbDraw(){[...$('#fbStars').children].forEach((b,i)=>{b.classList.toggle('on',i<FB.n); b.setAttribute('aria-pressed',i+1===FB.n);}); $('#fbWord').textContent=FB.words[FB.n]; $('#fbSend').disabled=!FB.n||FB.busy; $('#fbSend').textContent=FB.busy?'Sending':'Send';}
+function fbOpen(on){$('#fbBox').hidden=!on; if(on){$('#fbErr').textContent=''; fbDraw();}}
+/* called each time the results are drawn: one answer per game from each phone */
+async function fbResults(){if(FB.gid===V.gid)return; FB.gid=V.gid; FB.n=0; $('#fbText').value=''; $('#fbBtn').hidden=!FB.on; $('#fbBtn').disabled=false; $('#fbBtn').textContent='Share feedback';
+  if(!FB.on){try{const r=await fetch(GROW.feedback,{cache:'no-store'}); FB.on=r.ok&&(await r.json()).ok===true;}catch(e){} $('#fbBtn').hidden=!FB.on;}}
+async function fbSend(){if(!FB.n||FB.busy)return; FB.busy=true; $('#fbErr').textContent=''; fbDraw(); const gid=FB.gid;
+  try{const r=await fetch(GROW.feedback,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({game:'rumble',rating:FB.n,text:$('#fbText').value,info:{players:V&&V.p?V.p.length:0,mode:net.nr?'online':'solo',build:BUILD}})});
+    const out=await r.json().catch(()=>({})); if(!r.ok)throw{say:out.error};
+    track('feedback_sent',{rating:FB.n}); fbOpen(false); if(gid===FB.gid){$('#fbBtn').disabled=true; $('#fbBtn').textContent='Thanks for the feedback!';} toast('Thanks! We read every one of these.');
+  }catch(e){$('#fbErr').textContent=(e&&e.say)||'That did not send. Check your connection and try again.';}
+  FB.busy=false; fbDraw();}
+function feedbackInit(){const st='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.5l6.6-.9z"/></svg>';
+  $('#fbStars').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" aria-label="${n} out of 5, ${FB.words[n]}">${st}</button>`).join('');
+  [...$('#fbStars').children].forEach((b,i)=>b.onclick=()=>{FB.n=i+1; fbDraw();});
+  $('#fbBtn').onclick=()=>fbOpen(true); $('#fbNo').onclick=()=>fbOpen(false); $('#fbSend').onclick=fbSend; $('#fbBox').onclick=e=>{if(e.target===$('#fbBox'))fbOpen(false);};
+  /* typing a comment must not steer the game */
+  for(const k of ['keydown','keyup'])$('#fbText').addEventListener(k,e=>{if(k==='keydown'&&e.key==='Escape')fbOpen(false); e.stopPropagation();});}
 
 /* the lobby: the QR code for the room link, and an offer of computer players to a host nobody has joined after a minute */
 const LOBX={qr:'',alone:0,key:'',wait:60000};
@@ -3559,7 +3599,7 @@ function toast(t){const d=document.createElement('div'); d.className='toast'; d.
 /* ---------- the renderer: draws whatever V says, animating the differences ---------- */
 const OFFS=[[-.42,-.3],[.42,-.3],[-.42,.36],[.42,.36],[0,-.62],[0,.66]];
 let shownGid=0, shownScreen='menu', hudKey='', askShown='', sh={hit:0,sp:0,cheer:0}, lobbyKey='', resKey='';
-function show(id){shownScreen=id; if(id!=='lobby')$('#qrBig').hidden=true; for(const s of ['menu','join','lobby','guide','game','results','practice'])$('#'+s).hidden=s!==id; if(id!=='game'){mapView=false; $('#mapBtn').textContent='Map'; hideInfo(); $('#settings').hidden=true; $('#chance').hidden=true; introStop();}}
+function show(id){shownScreen=id; if(id!=='lobby')$('#qrBig').hidden=true; if(id!=='results')$('#fbBox').hidden=true; for(const s of ['menu','join','lobby','guide','game','results','practice'])$('#'+s).hidden=s!==id; if(id!=='game'){mapView=false; $('#mapBtn').textContent='Map'; hideInfo(); $('#settings').hidden=true; $('#chance').hidden=true; introStop();}}
 function showChance(u){const el=$('#chance'), raw=u.chG||'?', it=raw.indexOf('item:')===0?ITEMS[raw.slice(5)]:null, gl=it?'★':raw; el.hidden=false; el.className='spin'; $('#chText').textContent=u.chT; $('#chHead').textContent=u.chH||'Chance';
   $('#chDisc').style.background=u.chC||''; $('#chG').textContent=gl; $('#chG').style.fontSize=gl.length>1?'3.6rem':''; $('#chG').style.color=u.chC&&u.chC!=='#ffc531'?'#fff':''; setTimeout(()=>{el.className=''; if(it){$('#chG').innerHTML=it.svg; $('#chDisc').style.background='#fff';} else{const k=Object.keys(SP).find(k=>SP[k][0]===u.chH); if(k){$('#chG').innerHTML=`<img class="ic" src="assets/spaces/${k}.webp" alt="">`; $('#chDisc').style.background='#fff';}}},1700/SPEED); const id=u.ch; setTimeout(()=>{if(V&&V.ui.ch===id)el.hidden=true;},((u.chD||3300)-200)/SPEED);
   chanceSkip=()=>{if(el.hidden||el.className==='spin'||!V||myK()<0||V.ui.ch!==id)return false; el.hidden=true; if(net.host)cardSkip=id; else if(net.nr)net.nr.presence({skip:id}).catch(()=>{}); return true;};}   // any player can close a card once it has been revealed: tap anywhere, press a key or a controller button
@@ -3650,7 +3690,7 @@ function sync(dt){
   $('#centerBtn').hidden=camMode!=='free'||mapView;
   const mine=ui.who===myK()||!!(ui.ask&&ui.ask.k===myK()); $('#panel').classList.toggle('auto',!mine); $('#panel').classList.toggle('min',mine&&panelMin);
   drawHud(); renderAsk(); miniSync();
-  if(V.phase==='results')drawResults();
+  if(V.phase==='results'){drawResults(); fbResults();}
 }
 function drawHud(){
   const key=JSON.stringify([V.p.map(p=>[p.t,p.pe,p.it,p.cpu]),V.turn,V.round,V.ui.who,V.ui.msg]); if(key===hudKey)return; hudKey=key;
@@ -4221,7 +4261,7 @@ function startGame(prac=-1){
 }
 /* practice: one chosen mini game against computer players, then back to the list */
 /* BUILD goes up by one with every published update, so you can tell which version a phone is running */
-const PRAC_ONLY=false, BUILD=87; let pracN=3; const pracDone=new Set();
+const PRAC_ONLY=false, BUILD=88; let pracN=3; const pracDone=new Set();
 async function practiceRun(gi){const g=GAMES[gi];
   miniRes={}; net.av={}; net.buf={}; S.mini={mid:++S.mid,g:gi,opts:[],tally:[],left:0,seed:rand(1,1e9),phase:'intro',rows:null,prac:1}; S.phase='mini';
   await readyUp(S.p.map(p=>p.k)); S.mini.phase='play';
@@ -6319,7 +6359,7 @@ $('#rounds').addEventListener('click',e=>{const b=e.target.closest('button'); if
 $('#startBtn').onclick=()=>{if(net.host&&S&&S.phase==='lobby')startGame();};
 $('#lobbyLeave').onclick=leave;
 $('#netSolo').onclick=()=>$('#soloBtn').click(); $('#inviteBtn').onclick=inviteFriends; $('#fillBtn').onclick=fillSeats; $('#shareBtn').onclick=shareResult;
-$('#roomQr').onclick=qrOpen; $('#qrBig').onclick=()=>{$('#qrBig').hidden=true;}; $('#tiktokLink').href=GROW.tiktok; $('#discordLink').href=GROW.discord;
+$('#roomQr').onclick=qrOpen; $('#qrBig').onclick=()=>{$('#qrBig').hidden=true;}; $('#tiktokLink').href=GROW.tiktok; $('#discordLink').href=GROW.discord; $('#discordLink').hidden=/YOUR_/.test(GROW.discord); feedbackInit();
 $('#mapBtn').onclick=()=>{mapView=!mapView; $('#mapBtn').textContent=mapView?'Board':'Map'; hideInfo();};
 const setOpen=o=>{$('#settings').hidden=!o; $('#setMain').hidden=false; $('#setLeave').hidden=true;};
 $('#menuBtn').onclick=()=>setOpen(true);

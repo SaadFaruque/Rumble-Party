@@ -898,6 +898,16 @@ Checked in a headless browser with no graphics chip, not on a real phone
 - Six phones in one room, with a seventh told the game is full; a guest's lobby; a host alone with no computers.
 - Two phones and solo, each to the end of a short game; a simulated controller from the menu to the first roll.
 
+## Build 88
+
+Share feedback, and real links at the end of a game.
+
+- The end-of-game screen has a Share feedback button: one to five stars and an optional comment. It is anonymous: no names and no room code are sent, only the number of players, online or solo, and the build number.
+- Feedback goes to the Mafia server, which keeps it for both games. The button appears only after that server has answered, so if it is down or not updated yet, nothing is shown. If sending fails, what was typed stays in the box.
+- One answer per game from each phone; the button comes back after Play again.
+- The TikTok link goes to @afgamedev3. The Discord link is hidden until there is a real invite.
+- The service worker never keeps an answer from the feedback service.
+
 ## Mini games
 
 **Shared deck (everyone on one deck at once)**
