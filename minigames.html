@@ -4020,7 +4020,7 @@ const wsRoom=url=>({async join(name,ev,first){
   /* A phone that sends nothing lets its radio doze, and then hears from the host late. A tiny message a few times a second keeps it awake; the server sends it straight back, which also gives the delay.
      No answer at all for six seconds means the connection is dead, even if the browser has not noticed */
   const ka=setInterval(()=>{const now=performance.now(), slow=now-lastTick>1000; lastTick=now; if(!up)return; if(document.hidden||slow)lastRx=now; else if(now-lastRx>6000)return ws.lost();
-    if(document.hidden||ws.readyState!==1)return; if(now-lastTx>140){lastTx=kt=now; try{ws.send('{"t":"k","n":'+(++kn)+'}');}catch(e){}}},150);
+    if(document.hidden||ws.readyState!==1)return; if(now-lastTx>140||now-kt>1000){lastTx=kt=now; try{ws.send('{"t":"k","n":'+(++kn)+'}');}catch(e){}}},150);
   const stop=()=>{open=false; clearTimeout(rt); clearInterval(ka); document.removeEventListener('visibilitychange',wake); window.removeEventListener('online',wake); net.ping=null;};
   try{await link();}catch(e){stop(); throw e;}
   return{presence(d){Object.assign(mine,d); if(!up||ws.readyState!==1)return Promise.reject(new Error('closed')); lastTx=performance.now(); ws.send(JSON.stringify({t:'p',d})); return Promise.resolve();},
