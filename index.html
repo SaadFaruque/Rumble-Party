@@ -33,9 +33,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <script>
-/* Google Analytics 4. SWAP THIS for the real measurement ID (it looks like G-AB12CD34EF). While it is the placeholder nothing is loaded and nothing is sent.
+/* Google Analytics 4. Measurement ID of the "Rumble Party" property (added in Build 90). With a G-XXXXXXXXXX placeholder nothing is loaded and nothing is sent.
    The address is left alone when the page opens, so utm_source and the other utm_ parameters reach Analytics with the page view. */
-var GA_ID='G-XXXXXXXXXX';
+var GA_ID='G-W16WDK2JJS';
 window.dataLayer=window.dataLayer||[]; function gtag(){dataLayer.push(arguments);}
 gtag('js',new Date()); gtag('config',GA_ID);   /* sends page_view */
 if(!/X{6}/.test(GA_ID)){var gaTag=document.createElement('script'); gaTag.async=true; gaTag.src='https://www.googletagmanager.com/gtag/js?id='+GA_ID; document.head.appendChild(gaTag);}
@@ -4339,7 +4339,7 @@ function startGame(prac=-1){
 }
 /* practice: one chosen mini game against computer players, then back to the list */
 /* BUILD goes up by one with every published update, so you can tell which version a phone is running */
-const PRAC_ONLY=false, BUILD=89; let pracN=3; const pracDone=new Set();
+const PRAC_ONLY=false, BUILD=90; let pracN=3; const pracDone=new Set();
 async function practiceRun(gi){const g=GAMES[gi];
   miniRes={}; net.av={}; net.buf={}; S.mini={mid:++S.mid,g:gi,opts:[],tally:[],left:0,seed:rand(1,1e9),phase:'intro',rows:null,prac:1}; S.phase='mini';
   await readyUp(S.p.map(p=>p.k)); S.mini.phase='play';
