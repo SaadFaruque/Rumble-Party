@@ -930,6 +930,15 @@ Checked in a headless browser with no graphics chip, not on real phones
 - The host drops for eight to ten seconds, refreshes in the lobby, on the board and in a mini game, does not come back, or leaves on purpose; the server restarts.
 - Two phones and solo to the end screen, with the same final scores on both phones; six phones with two dropping at once; a seventh told the game is full; a new phone refused after the start; all 47 mini games open on both pages.
 
+## Build 90
+
+Google Analytics is on.
+
+- `GA_ID` now holds the measurement ID of the "Rumble Party" property (G-W16WDK2JJS). Visits are counted, and links with `utm_source` show which post or profile a visitor came from.
+- The same change is in minigames.html. server.js and the service worker are unchanged.
+
+Checked in a headless browser, not on a real phone: both pages, portrait and landscape, ask Google for the right tag, keep the utm part of the address and open without errors. Whether visits arrive in Analytics can only be seen once this is live.
+
 ## Mini games
 
 **Shared deck (everyone on one deck at once)**
